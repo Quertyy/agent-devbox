@@ -79,6 +79,7 @@ session and would see its own servers refused in enforce mode.
 | `claude_oauth` | `CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-ironproxy-placeholder-…` | `Authorization` to `api.anthropic.com` |
 | `github_pat` | `GH_TOKEN` / `GITHUB_TOKEN=github_pat_ironproxy_placeholder_…`, git credential helper | `Authorization` (incl. Basic auth) to `github.com`, `api.github.com` |
 | `devbox_secrets[]` | the `proxy_value` you put in your project's `.env` | the headers/path/query you declare, for the hosts you declare |
+| `devbox_secrets[]` with `github_owners` | its `proxy_value`, sent by git (a credential section per owner) and `gh` (wrapper in `/usr/local/bin`) for those owners' repositories | `Authorization` to `github.com`, `api.github.com` |
 
 Values are stored in `/etc/iron-proxy/secrets/<name>` (`root:iron-proxy
 0440`) by `iron-proxy-set-secret`, which only accepts declared names, checks

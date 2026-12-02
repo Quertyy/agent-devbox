@@ -93,6 +93,16 @@ argument_specs:
           pattern:
             type: str
             description: Regex the real value must match (checked by iron-proxy-set-secret).
+          github_owners:
+            type: list
+            elements: str
+            description: >-
+              GitHub users or organizations whose repositories use this token
+              instead of github_pat (a fine-grained token covers a single
+              owner): git over HTTPS and gh (through a wrapper in
+              /usr/local/bin) send this placeholder for them. Needs hosts
+              github.com and api.github.com, Authorization in match_headers,
+              and a proxy_value made of letters, digits, _ and -.
       devbox_allow_presets:
         type: list
         elements: str

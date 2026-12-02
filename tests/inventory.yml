@@ -25,6 +25,12 @@ devbox:
         hosts: ["httpbin.org"]
         allow: true
         pattern: "^demo-[a-z0-9]+$"
+      # run.sh checks git sends this placeholder for example-org only.
+      - name: example_org_token
+        proxy_value: "github_pat_org_placeholder_0001"
+        match_headers: ["Authorization"]
+        hosts: ["github.com", "api.github.com"]
+        github_owners: [example-org]
     devbox_allow_rules_extra:
       - { host: "postman-echo.com", methods: [GET] }     # echoes headers, no secret there
       - { cidr: "10.255.255.1/32", methods: [GET] }      # allowed but denied upstream (502)

@@ -4,6 +4,20 @@
 [credential "https://github.com"]
 	helper =
 	helper = "!f() { test \"$1\" = get && echo username=x-access-token && echo password=$GH_TOKEN; }; f"
+{% if __agent_env_github_owners %}
+# Owners with their own token (devbox_secrets[].github_owners). Git applies
+# every matching credential section in order: these come after the one above
+# so that their reset wins. Git compares paths case-sensitively: each owner
+# is listed as written and in lower case.
+{% endif %}
+{% for o in __agent_env_github_owners %}
+# {{ o.owner }}: placeholder of the secret {{ o.name }}
+{%   for owner in [o.owner] + ([o.owner | lower] if o.owner != o.owner | lower else []) %}
+[credential "https://github.com/{{ owner }}/"]
+	helper =
+	helper = "!f() { test \"$1\" = get && echo username=x-access-token && echo password={{ o.proxy_value }}; }; f"
+{%   endfor %}
+{% endfor %}
 [url "https://github.com/"]
 	insteadOf = git@github.com:
 	insteadOf = ssh://git@github.com/

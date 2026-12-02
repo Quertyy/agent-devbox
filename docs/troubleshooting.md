@@ -10,6 +10,7 @@
 | Clients outside the host cannot reach a server the agent runs | nftables (enforce) | inbound connections to the agent are refused | `devbox_agent_inbound_ports` |
 | TLS error: unknown issuer / self-signed certificate | the tool does not trust the devbox CA | the tool ignores the standard CA variables | see [FAQ: TLS](faq.md#a-tool-fails-with-a-certificate-error) |
 | `401` from the upstream API | the real token | secret not stored, expired, or lacking permissions | `sudo iron-proxy-set-secret <name>` |
+| git: `Write access to repository not granted` (`403`, even on clone); `gh`: `404` | GitHub | the token git or gh sent does not cover that repository's owner (a fine-grained token covers one) | a token for that owner, with `github_owners`: [Operations](operations.md#store-or-rotate-a-secret) |
 
 ## Finding the request
 

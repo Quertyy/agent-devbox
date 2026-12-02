@@ -100,11 +100,46 @@
     validate: /usr/sbin/sshd -t -f %s
   notify: Reload sshd
 
+- name: Resolve the GitHub owners that have their own token
+  ansible.builtin.set_fact:
+    __agent_env_github_owners: "{{ __devbox_secrets | devbox_github_owners }}"
+
 - name: Write the shared git configuration for the agent
   ansible.builtin.template:
     src: agent-gitconfig.j2
     dest: /usr/local/share/iron-proxy/agent-gitconfig
     mode: "0644"
+
+# gh takes its token from GH_TOKEN only, whatever the repository: a wrapper
+# ahead of it in PATH picks the placeholder of the repository's owner.
+- name: Look for a gh in /usr/local/bin
+  ansible.builtin.command: grep -q 'Managed by agent-devbox' /usr/local/bin/gh
+  register: __agent_env_gh_wrapper
+  changed_when: false
+  failed_when: __agent_env_gh_wrapper.rc > 2   # 0: the wrapper, 1: another gh, 2: none
+  check_mode: false
+
+- name: Refuse to replace a gh that agent-devbox does not manage
+  ansible.builtin.assert:
+    that: __agent_env_github_owners | length == 0 or __agent_env_gh_wrapper.rc != 1
+    fail_msg: >-
+      /usr/local/bin/gh is not managed by agent-devbox: install gh elsewhere in
+      PATH (the distribution package goes to /usr/bin) so that the wrapper used
+      by devbox_secrets[].github_owners can take its place.
+    quiet: true
+
+- name: Install the gh wrapper (token of the repository's owner)
+  ansible.builtin.template:
+    src: gh-wrapper.j2
+    dest: /usr/local/bin/gh
+    mode: "0755"
+  when: __agent_env_github_owners | length > 0
+
+- name: Remove the gh wrapper when no owner has its own token
+  ansible.builtin.file:
+    path: /usr/local/bin/gh
+    state: absent
+  when: __agent_env_github_owners | length == 0 and __agent_env_gh_wrapper.rc == 0
 
 - name: Install the system libraries the agent CLIs need
   ansible.builtin.package:
