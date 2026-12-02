@@ -5,6 +5,7 @@ is the security-critical part of the project and is covered by
 tests/unit/test_filters.py.
 """
 import ipaddress
+import re
 
 try:
     from ansible.errors import AnsibleFilterError
@@ -23,8 +24,15 @@ NEVER_ALLOWED = [ipaddress.ip_network(n) for n in (
 MIN_PREFIX = {4: 8, 6: 32}
 
 SECRET_KEYS = {"name", "proxy_value", "hosts", "match_headers", "match_path",
-               "match_query", "match_body", "allow", "pattern"}
+               "match_query", "match_body", "allow", "pattern", "github_owners"}
 RULE_KEYS = {"host", "cidr", "methods", "paths"}
+
+# GitHub logins (users and organizations).
+GITHUB_OWNER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}$")
+# Placeholders of GitHub tokens are written into the agent's git configuration
+# and the gh wrapper: no quoting characters.
+GITHUB_PLACEHOLDER = re.compile(r"^[A-Za-z0-9_-]+$")
+GITHUB_HOSTS = ("github.com", "api.github.com")
 
 
 def ip_network(address, prefix):
@@ -114,6 +122,43 @@ def _check_secrets(secrets):
             raise AnsibleFilterError(f"secret {name}: proxy_value must be at least 8 characters")
         if not s.get("hosts"):
             raise AnsibleFilterError(f"secret {name}: hosts must list at least one host")
+    _check_github_owners(secrets)
+
+
+def _check_github_owners(secrets):
+    owners = {}
+    for s in secrets:
+        name = s["name"]
+        listed = s.get("github_owners") or []
+        if not listed:
+            continue
+        missing = [h for h in GITHUB_HOSTS if h not in s["hosts"]]
+        if missing:
+            raise AnsibleFilterError(f"secret {name}: github_owners needs {missing} in hosts")
+        if "authorization" not in [str(h).lower() for h in s.get("match_headers", [])]:
+            raise AnsibleFilterError(f"secret {name}: github_owners needs Authorization in match_headers")
+        if not GITHUB_PLACEHOLDER.match(str(s["proxy_value"])):
+            raise AnsibleFilterError(f"secret {name}: with github_owners, proxy_value may only contain "
+                                     "letters, digits, _ and -")
+        for owner in listed:
+            if not GITHUB_OWNER.match(str(owner)):
+                raise AnsibleFilterError(f"secret {name}: {owner!r} is not a GitHub user or organization")
+            key = str(owner).lower()  # GitHub logins are case-insensitive
+            if key in owners:
+                raise AnsibleFilterError(f"github_owners: {owner} is listed twice (secrets {owners[key]}, {name})")
+            owners[key] = name
+
+
+def github_owners(secrets):
+    """Owners whose repositories use their own GitHub token instead of github_pat.
+
+    Returns [{'owner', 'name', 'proxy_value'}] sorted by owner, for the agent's
+    git configuration and gh wrapper; the secrets are validated first.
+    """
+    _check_secrets(secrets)
+    out = [{"owner": str(o), "name": s["name"], "proxy_value": str(s["proxy_value"])}
+           for s in secrets for o in s.get("github_owners") or []]
+    return sorted(out, key=lambda o: o["owner"].lower())
 
 
 def iron_proxy_config(p):
@@ -263,4 +308,5 @@ class FilterModule:
             "devbox_direct_egress": direct_egress,
             "devbox_strip_scope": strip_scope,
             "devbox_host_networks": host_networks,
+            "devbox_github_owners": github_owners,
         }

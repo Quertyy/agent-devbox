@@ -1,0 +1,89 @@
+#!/bin/bash
+# Managed by agent-devbox (agent_env role).
+# Runs the real gh with the token of the repository's owner. GH_TOKEN holds
+# the placeholder of github_pat; for the owners below (devbox_secrets[].github_owners)
+# GH_TOKEN and GITHUB_TOKEN are set to the placeholder of their own secret.
+# iron-proxy swaps each placeholder for its token: the agent never sees one.
+# The owner is the first found of: -R/--repo, an argument that is a GitHub
+# URL, the endpoint of "gh api", the OWNER/REPO argument of "gh repo <cmd>",
+# GH_REPO, the current repository's remotes (the gh default, then upstream,
+# github, origin, any). A GH_TOKEN other than the default placeholder is kept.
+set -uo pipefail
+
+default={{ __devbox_fake_github_token }}
+declare -A tokens=(
+{% for o in __agent_env_github_owners %}
+  [{{ o.owner | lower }}]={{ o.proxy_value }}  # secret {{ o.name }}
+{% endfor %}
+)
+
+# Owner of [HOST/]OWNER/REPO, https://github.com/OWNER/... or git@github.com:OWNER/...
+owner_of() {
+  local s=${1#*://}
+  [[ ${s%%/*} == *@* ]] && s=${s#*@}
+  s=${s/:/\/}
+  case ${s,,} in github.com/* | www.github.com/*) s=${s#*/} ;; esac
+  printf '%s\n' "${s%%/*}"
+}
+
+owner_of_remote() {
+  local url
+  url=$(git remote get-url "$1" 2>/dev/null) && owner_of "$url"
+}
+
+resolve_owner() {
+  local -a args=("$@")
+  local i a n=$#
+  for ((i = 0; i < n; i++)); do
+    a=${args[i]}
+    case $a in
+      --) break ;;
+      -R | --repo) ((i + 1 < n)) && owner_of "${args[i + 1]}" && return ;;
+      --repo=*) owner_of "${a#--repo=}" && return ;;
+      -R?*) owner_of "${a#-R}" && return ;;
+    esac
+  done
+  for a in "$@"; do
+    case ${a,,} in https://github.com/*/* | https://www.github.com/*/*) owner_of "$a" && return ;; esac
+  done
+  if [[ ${1-} == api ]]; then
+    for a in "${@:2}"; do
+      [[ $a =~ ^/?(repos|orgs|users)/([^/?{]+) ]] && printf '%s\n' "${BASH_REMATCH[2]}" && return
+    done
+  fi
+  if [[ ${1-} == repo ]]; then
+    for a in "${@:3}"; do
+      [[ $a == -* ]] && continue
+      [[ $a == */* ]] && owner_of "$a" && return
+      break
+    done
+  fi
+  [[ -n ${GH_REPO-} ]] && owner_of "$GH_REPO" && return
+  local resolved name value
+  resolved=$(git config --get-regexp '^remote\..*\.gh-resolved$' 2>/dev/null | head -n 1)
+  if [[ -n $resolved ]]; then
+    name=${resolved%% *} value=${resolved#* }
+    name=${name#remote.} name=${name%.gh-resolved}
+    if [[ $value == */* ]]; then owner_of "$value"; else owner_of_remote "$name"; fi
+    return
+  fi
+  for name in upstream github origin $(git remote 2>/dev/null); do
+    owner_of_remote "$name" && return
+  done
+}
+
+if [[ -z ${GH_TOKEN-} || $GH_TOKEN == "$default" ]]; then
+  owner=$(resolve_owner "$@")
+  if [[ $owner =~ ^[A-Za-z0-9-]+$ && -n ${tokens[${owner,,}]-} ]]; then
+    export GH_TOKEN=${tokens[${owner,,}]} GITHUB_TOKEN=${tokens[${owner,,}]}
+  fi
+fi
+
+# The real gh: the next one in PATH.
+self=$(readlink -f -- "${BASH_SOURCE[0]}")
+IFS=: read -r -a dirs <<< "$PATH"
+for d in "${dirs[@]}"; do
+  [[ -n $d && -x $d/gh && ! -d $d/gh && $(readlink -f -- "$d/gh") != "$self" ]] && exec "$d/gh" "$@"
+done
+echo "gh: not installed (agent-devbox wrapper $self)" >&2
+exit 127

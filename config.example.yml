@@ -63,6 +63,13 @@
 #     hosts: ["api.acme.example"]
 #     allow: true                        # also allowlist the hosts
 #     pattern: "^ak_[A-Za-z0-9]{32}$"    # optional format check
+#   # A GitHub token for an organization's repositories (github_pat covers
+#   # one owner): git and gh send this placeholder for the owners listed.
+#   - name: github_org_pat
+#     proxy_value: "github_pat_org_placeholder_0000000000"
+#     match_headers: ["Authorization"]
+#     hosts: ["github.com", "api.github.com"]
+#     github_owners: [my-org]
 
 # --- Reaching an internal HTTP service through the proxy ----------------------
 # Internal addresses are denied by default. To let the agent query one

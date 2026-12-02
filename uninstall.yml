@@ -41,6 +41,19 @@
         key: "{{ devbox_agent_user }}"
         fail_key: false
 
+    - name: Check whether /usr/local/bin/gh is the agent-devbox wrapper
+      ansible.builtin.command: grep -q 'Managed by agent-devbox' /usr/local/bin/gh
+      register: __uninstall_gh_wrapper
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Remove the gh wrapper
+      ansible.builtin.file:
+        path: /usr/local/bin/gh
+        state: absent
+      when: __uninstall_gh_wrapper.rc == 0
+
     - name: Remove files, units and secrets
       ansible.builtin.file:
         path: "{{ item }}"

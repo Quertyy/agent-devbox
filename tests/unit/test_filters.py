@@ -107,6 +107,40 @@ def test_secrets_are_rendered_and_validated():
         devbox.iron_proxy_config(base(secrets=[s, s]))
 
 
+GITHUB_ORG = {"name": "github_org_pat", "proxy_value": "github_pat_org_placeholder_0000",
+              "match_headers": ["Authorization"], "hosts": ["github.com", "api.github.com"],
+              "github_owners": ["My-Org", "other-org"]}
+
+
+def test_github_owners_are_resolved_and_kept_out_of_iron_proxy():
+    assert devbox.github_owners([GITHUB_ORG]) == [
+        {"owner": "My-Org", "name": "github_org_pat", "proxy_value": "github_pat_org_placeholder_0000"},
+        {"owner": "other-org", "name": "github_org_pat", "proxy_value": "github_pat_org_placeholder_0000"},
+    ]
+    assert devbox.github_owners([{**GITHUB_ORG, "github_owners": []}]) == []
+    sec = devbox.iron_proxy_config(base(secrets=[GITHUB_ORG]))["transforms"][1]["config"]["secrets"][0]
+    assert sec["replace"] == {"proxy_value": "github_pat_org_placeholder_0000", "match_headers": ["Authorization"]}
+    assert sec["rules"] == [{"host": "github.com"}, {"host": "api.github.com"}]
+
+
+def test_github_owners_validation():
+    second = {**GITHUB_ORG, "name": "github_other_pat", "proxy_value": "github_pat_other_placeholder_0",
+              "github_owners": ["my-org"]}
+    for secrets in ([{**GITHUB_ORG, "hosts": ["github.com"]}],
+                    [{**GITHUB_ORG, "match_headers": ["X-Token"]}],
+                    [{**GITHUB_ORG, "proxy_value": "github pat 'placeholder'"}],
+                    [{**GITHUB_ORG, "github_owners": ["-org"]}],
+                    [{**GITHUB_ORG, "github_owners": ["org/repo"]}],
+                    [{**GITHUB_ORG, "github_owners": ["acme", "ACME"]}],
+                    [GITHUB_ORG, second]):
+        with pytest.raises(devbox.AnsibleFilterError):
+            devbox.github_owners(secrets)
+        with pytest.raises(devbox.AnsibleFilterError):
+            devbox.iron_proxy_config(base(secrets=secrets))
+    # Header names are case-insensitive.
+    assert devbox.github_owners([{**GITHUB_ORG, "match_headers": ["authorization"]}])
+
+
 def test_no_secrets_transform_when_none():
     assert [t["name"] for t in devbox.iron_proxy_config(base())["transforms"]] == ["allowlist"]
 

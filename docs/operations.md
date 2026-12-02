@@ -37,6 +37,28 @@ and applied at once. Only declared names are accepted: `claude_oauth`,
   limited to the repositories in `devbox_github_write_repos`, with
   *Contents* and *Pull requests* read and write. Editing the token's
   permissions on GitHub does not change its value: no need to store it again.
+- **GitHub, other owners**: a fine-grained token covers the repositories of
+  one owner (you or one organization). For an organization's repositories,
+  create a second token with that organization as resource owner and
+  declare it with `github_owners`:
+
+  ```yaml
+  devbox_secrets:
+    - name: github_org_pat
+      proxy_value: "github_pat_org_placeholder_0000000000"
+      match_headers: ["Authorization"]
+      hosts: ["github.com", "api.github.com"]
+      github_owners: [my-org]
+  devbox_github_write_repos: [you/project, my-org/service]   # pushes still need this
+  ```
+
+  git then sends this placeholder for `https://github.com/my-org/…`, and
+  `gh` too (a wrapper installed as `/usr/local/bin/gh` picks the placeholder
+  from `-R`, the URL or endpoint in the command, `GH_REPO`, or the current
+  repository's remotes). Store the token with
+  `sudo iron-proxy-set-secret github_org_pat`. Organizations may restrict
+  fine-grained tokens (approval, maximum lifetime): GitHub then answers `403`
+  even to a clone.
 
 The playbook reports declared secrets that are not stored yet, and stored
 files that are no longer declared (delete those yourself).

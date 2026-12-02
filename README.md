@@ -121,6 +121,8 @@ sudo iron-proxy-set-secret github_pat       # fine-grained PAT, see below
 For GitHub, create a [fine-grained token](https://github.com/settings/personal-access-tokens)
 limited to the repositories in `devbox_github_write_repos`, with *Contents*
 and *Pull requests* set to read and write (*Metadata* read is added automatically).
+A token covers a single owner: for an organization's repositories, add a
+second one with `github_owners` ([Operations](docs/operations.md#store-or-rotate-a-secret)).
 
 **5. Connect your tools as the agent**: `ssh agent@mybox` (with a key from
 `devbox_agent_ssh_keys`), or set the SSH user to `agent` in your IDE

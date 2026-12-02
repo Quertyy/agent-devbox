@@ -46,7 +46,8 @@ Know these when you decide what to put in the agent zone:
 - **GitHub writes are bounded by the token, not only by the allowlist.**
   Pushes and REST writes are limited to `devbox_github_write_repos`, but
   GraphQL (used by `gh`) cannot be filtered by repository: limit the
-  fine-grained token to the same repositories.
+  fine-grained token to the same repositories, and so for each token
+  declared with `github_owners`.
 - **Direct egress bypasses iron-proxy.** A `devbox_agent_direct_egress` entry
   without `cidrs` ("any host on port X") is an exfiltration channel; so is
   direct DNS to the host's resolvers (`devbox_agent_dns`, on by default),

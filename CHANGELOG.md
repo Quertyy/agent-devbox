@@ -2,6 +2,14 @@
 
 All notable changes to agent-devbox. Re-run `site.yml` after upgrading.
 
+## Unreleased
+
+- GitHub tokens per owner: a `devbox_secrets` entry with `github_owners`
+  is the token of those users' or organizations' repositories (a
+  fine-grained token covers one owner). git sends its placeholder for them,
+  and so does `gh` through a wrapper installed as `/usr/local/bin/gh` (the
+  playbook refuses to replace a `gh` it did not install there).
+
 ## 0.1.0 - 2026-10-26
 
 First release.

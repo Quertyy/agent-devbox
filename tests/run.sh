@@ -119,13 +119,22 @@ for d in "${distros[@]}"; do
   denied=$(as_agent "curl -s -o /dev/null -w '%{http_code}' -m 20 http://10.255.255.1/")
   [[ $denied == 502 ]] || { echo "FAIL $d: private upstream not denied (got $denied)"; exit 1; }
   echo "secret swapped for its host only, private upstream denied"
+  echo "=== $d: GitHub token per owner"
+  for repo in example-org/app example/project; do
+    cred=$(as_agent "sh -c 'printf \"url=https://github.com/$repo\\n\\n\" | git credential fill'")
+    want=github_pat_ironproxy_placeholder_
+    [[ $repo == example-org/* ]] && want=github_pat_org_placeholder_0001
+    [[ $cred == *"password=$want"* ]] || { echo "FAIL $d: git sends the wrong token for $repo: $cred"; exit 1; }
+  done
+  podman exec "$name" grep -q 'Managed by agent-devbox' /usr/local/bin/gh || { echo "FAIL $d: gh wrapper missing"; exit 1; }
+  echo "git and gh pick the token of the repository's owner"
   echo "=== $d: idempotence"
   expect_no_change "second run" "$(run "$name" site.yml -e devbox_mode=enforce)"
   echo "=== $d: check mode"
   expect_no_change "--check --diff" "$(run "$name" site.yml -e devbox_mode=enforce --check --diff)"
   echo "=== $d: uninstall"
   run "$name" uninstall.yml -e devbox_uninstall_agent_user=true -e devbox_uninstall_keep_cache=true
-  left=$(podman exec "$name" bash -c 'nft list table inet agent_egress 2>/dev/null; id agent 2>/dev/null; ls -d /etc/iron-proxy /opt/agent-devbox 2>/dev/null; systemctl list-unit-files "iron-proxy*" "devbox-*" "agent-egress*" --no-legend 2>/dev/null' || true)
+  left=$(podman exec "$name" bash -c 'nft list table inet agent_egress 2>/dev/null; id agent 2>/dev/null; ls -d /etc/iron-proxy /opt/agent-devbox /usr/local/bin/gh 2>/dev/null; systemctl list-unit-files "iron-proxy*" "devbox-*" "agent-egress*" --no-legend 2>/dev/null' || true)
   [[ -z $left ]] || { echo "FAIL $d: uninstall left: $left"; exit 1; }
   echo "=== $d: OK"
   [[ ${KEEP:-0} == 1 ]] || podman rm -f "$name" >/dev/null
