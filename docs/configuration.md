@@ -74,6 +74,7 @@ refused, and unknown `devbox_*` names are reported (typos).
 | `devbox_grafana_listen` | str | `127.0.0.1:3000` | Grafana address (host:port), loopback by default. |
 | `devbox_monitoring_scrape_targets` | list of dict | `[]` | Extra Prometheus scrape targets (e.g. an app's /metrics). The agent can query every metric through its gateway.<br>Fields:<br>• `job` (str, required)<br>• `targets` (list of str, required)<br>• `path` (str): Metrics path (default /metrics). |
 | `devbox_monitoring_journal_units_extra` | list of str | `[]` | Extra system units whose logs are shipped to Loki, without the ".service" suffix (e.g. nginx). The agent can read Loki through its gateway: only add units whose logs it may see. |
+| `devbox_monitoring_log_files` | list of dict | `[]` | Extra log files that Alloy ships to Loki. Only add logs that the agent may read through its gateway.<br>Fields:<br>• `job` (str, required): Loki job label.<br>• `path` (path, required): Absolute path to a file readable by Alloy. |
 
 ## Tailscale
 

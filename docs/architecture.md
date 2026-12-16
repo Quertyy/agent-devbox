@@ -146,3 +146,26 @@ channel is configured.
 | `devbox-node-exporter.service` | 9100 |
 | `devbox-obs-gateway.service` | 9095 (the agent's read-only gateway) |
 | `devbox-textfile.timer` | – |
+
+### Application log files
+
+Set `devbox_monitoring_log_files` in your inventory configuration and rerun
+`site.yml` to ship application logs to Loki.
+
+```yaml
+devbox_monitoring_log_files:
+  - { job: aether, path: "/var/log/aether/aether.log" }
+```
+
+Alloy requires read access to each file and search access on its parent
+directories. Its service hides home directories and can read files via the
+`systemd-journal` group. For an application running as `agent`, prepare the
+directory as follows, then configure the application to write the log there
+with a umask of `0027`. Keep group read access on newly rotated files.
+
+```sh
+sudo install -d -o agent -g systemd-journal -m 2750 /var/log/aether
+```
+
+In Grafana Explore, query `{zone="agent", job="aether"}`. These streams are
+visible through the agent's read-only Loki gateway.

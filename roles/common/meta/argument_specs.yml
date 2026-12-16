@@ -230,6 +230,15 @@ argument_specs:
           Extra system units whose logs are shipped to Loki, without the
           ".service" suffix (e.g. nginx). The agent can read Loki through its
           gateway: only add units whose logs it may see.
+      devbox_monitoring_log_files:
+        type: list
+        elements: dict
+        description: >-
+          Extra log files that Alloy ships to Loki. Only add logs that the
+          agent may read through its gateway.
+        options:
+          job: { type: str, required: true, description: "Loki job label." }
+          path: { type: path, required: true, description: "Absolute path to a file readable by Alloy." }
       devbox_tailscale_enabled:
         type: bool
         description: Install Tailscale and join the tailnet (admin side; the agent gets no tailnet access).

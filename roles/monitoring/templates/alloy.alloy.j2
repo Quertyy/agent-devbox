@@ -1,7 +1,8 @@
 // Managed by agent-devbox (monitoring role).
 // Ships to Loki only what concerns the agent zone, because the agent can
 // query Loki through the read-only gateway: devbox units, the devbox helper
-// commands, the agent's own processes, and the egress-policy kernel lines.
+// commands, the agent's own processes, the egress-policy kernel lines, and
+// application log files explicitly selected in the inventory.
 // The admin's other logs never leave the journal. Helper lines are only
 // trusted from root (uid 0): the agent can write any syslog identifier.
 
@@ -57,6 +58,17 @@ loki.process "devbox" {
   }
 }
 
+{% if devbox_monitoring_log_files %}
+loki.source.file "devbox" {
+  targets = [
+{% for log in devbox_monitoring_log_files %}
+    { __path__ = {{ log.path | to_json }}, job = {{ log.job | to_json }}, zone = "agent" },
+{% endfor %}
+  ]
+  forward_to = [loki.write.local.receiver]
+}
+
+{% endif %}
 loki.write "local" {
   endpoint {
     url = "http://127.0.0.1:{{ monitoring_ports.loki }}/loki/api/v1/push"

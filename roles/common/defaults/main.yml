@@ -47,6 +47,7 @@ devbox_monitoring_retention: 30d
 devbox_grafana_listen: "127.0.0.1:3000"
 devbox_monitoring_scrape_targets: []
 devbox_monitoring_journal_units_extra: []
+devbox_monitoring_log_files: []
 
 # --- Tailscale
 devbox_tailscale_enabled: false

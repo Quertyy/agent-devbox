@@ -107,6 +107,9 @@
 # devbox_grafana_listen: "127.0.0.1:3000"
 # devbox_monitoring_scrape_targets:
 #   - { job: my-app, targets: ["127.0.0.1:8000"] }
+# Alloy must be able to read each file. See docs/architecture.md for permissions.
+# devbox_monitoring_log_files:
+#   - { job: aether, path: "/var/log/aether/aether.log" }
 
 # --- Tailscale (optional) -------------------------------------------------------
 # devbox_tailscale_enabled: false
